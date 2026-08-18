@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O2 Standardisation — Compliance &amp; Revenue Recovery Dashboard</title>
+<style>
+  :root{
+    --bg:#f3f6fb; --panel:#ffffff; --ink:#1a2233; --muted:#66738a;
+    --line:#e2e8f2; --navy:#1F3864; --blue:#2E5496; --blue2:#4E9CB5;
+    --amber:#E1A85F; --amber-d:#b9791f; --rose:#B5546B; --olive:#6C8A4E;
+    --warn:#C0392B; --good:#2E7D5B;
+    --shadow:0 1px 2px rgba(31,56,100,.05),0 3px 10px rgba(31,56,100,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4}
+  .wrap{max-width:1240px;margin:0 auto;padding:14px 16px 44px}
+  .hdr{background:linear-gradient(100deg,var(--navy),var(--blue));color:#fff;border-radius:12px;
+    padding:14px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+  .hdr h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+  .hdr .sub{font-size:12px;opacity:.85;margin-top:3px}
+  .hdr .brand{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.72}
+  .mock-note{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 2px}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+  .slicer{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;
+    font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow)}
+  .slicer .lbl{color:var(--muted);font-size:11px}.slicer .val{font-weight:600}.slicer .caret{color:var(--muted);font-size:9px}
+  .tabs{display:flex;gap:2px;margin:14px 0 0;border-bottom:2px solid var(--line);flex-wrap:wrap}
+  .tab{padding:9px 14px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;
+    border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tab.active{color:var(--navy);border-bottom-color:var(--blue)}
+  .scope{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
+  .scope.net{background:#e5eefb;color:var(--blue)}
+  .scope.pilot{background:#fdf1e0;color:var(--amber-d)}
+  .page{display:none;padding-top:14px}.page.active{display:block}
+  .banner{font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);
+    border-left:4px solid var(--blue);border-radius:8px;padding:9px 13px;margin-bottom:12px}
+  .banner.pilot{border-left-color:var(--amber)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .kpi{padding:14px 16px}
+  .kpi .k-lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .kpi .k-val{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-.5px;color:var(--navy)}
+  .kpi .k-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .delta{font-weight:700;font-size:12px}.up{color:var(--good)}.down{color:var(--warn)}
+  .at{border-top:3px solid var(--blue)}.ab{border-top:3px solid var(--blue2)}
+  .aa{border-top:3px solid var(--amber)}.ar{border-top:3px solid var(--warn)}
+  .row{display:grid;gap:12px;margin-top:12px}
+  .r-2{grid-template-columns:1fr 1fr}.r-31{grid-template-columns:2fr 1fr}
+  .panel{padding:14px 16px}
+  .panel h3{margin:0 0 2px;font-size:14px}.panel .p-sub{font-size:11.5px;color:var(--muted);margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:600;position:sticky;top:0;background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  .tblwrap{max-height:520px;overflow:auto}
+  .bar-cell{position:relative;min-width:120px}
+  .bar-bg{position:absolute;left:9px;top:50%;transform:translateY(-50%);height:16px;border-radius:3px;opacity:.16}
+  .bar-txt{position:relative;font-weight:600}
+  .rag{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .foot{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .callout{background:#eef4fb;border:1px solid #cfe0f4;border-left:4px solid var(--blue);border-radius:8px;
+    padding:11px 14px;font-size:12.5px;color:#1c3050;margin-top:12px}
+  .warn-note{background:#FFF8E6;border:1px solid #F1D98A;border-radius:10px;padding:12px 15px;font-size:12.5px;line-height:1.5;margin-top:12px}
+  .warn-note b{color:var(--warn)}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.r-2,.r-31{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>O2 Standardisation — Compliance &amp; Revenue Recovery</h1>
+      <div class="sub">Power BI dashboard design · network weekly view + 5-HU standardisation pilot</div>
+    </div>
+    <div class="brand">Siloam Hospitals</div>
+  </div>
+  <div class="mock-note">Design mockup — target layout to rebuild in Power BI. Two lenses in one report: the full-network July snapshot and the 5-unit Jan–Jul standardisation pilot. All figures are your real data.</div>
+
+  <div class="filters">
+    <div class="slicer"><span class="lbl">Period</span><span class="val">July 2026 · W1–W5</span><span class="caret">▼</span></div>
+    <div class="slicer"><span class="lbl">Network segment</span><span class="val">All</span><span class="caret">▼</span></div>
+    <div class="slicer"><span class="lbl">Hospital</span><span class="val">All (38)</span><span class="caret">▼</span></div>
+    <div class="slicer"><span class="lbl">Class</span><span class="val">All</span><span class="caret">▼</span></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-p="p1">Network Summary</div>
+    <div class="tab" data-p="p2">Hospital Detail</div>
+    <div class="tab" data-p="p3">Charge-Type Analysis</div>
+    <div class="tab" data-p="p4">Standardisation Pilot</div>
+  </div>
+
+  <!-- PAGE 1 : NETWORK SUMMARY -->
+  <div class="page active" id="p1">
+    <div class="banner"><b>Network view</b> — all 38 hospitals, July 2026, weekly. Recoverable revenue uses the standard method: <b>not-comply admissions × blended O2 price (Rp 341.7k) × 80% buffer</b>, the blended price validated in the 5-unit pilot.</div>
+    <div class="kpis">
+      <div class="card kpi at"><div class="k-lbl">Compliance rate</div><div class="k-val">64.6%</div>
+        <div class="k-sub"><span class="delta down">▼ 3.0 pts</span> vs prior week · target 90%</div></div>
+      <div class="card kpi ab"><div class="k-lbl">Total admissions</div><div class="k-val">36,944</div>
+        <div class="k-sub">O2-charged admissions in July</div></div>
+      <div class="card kpi aa"><div class="k-lbl">Recoverable (July)</div><div class="k-val">Rp 3.58 bn</div>
+        <div class="k-sub">80%-buffered value of not-charged O2</div></div>
+      <div class="card kpi ar"><div class="k-lbl">Not-comply admissions</div><div class="k-val">13,096</div>
+        <div class="k-sub">35.4% of total — recovery opportunity</div></div>
+    </div>
+    <div class="row r-2">
+      <div class="card panel"><h3>Weekly compliance rate</h3>
+        <p class="p-sub">% of admissions with correct O2 charge · dashed line = 90% target</p>
+        <div id="chart-compliance"></div></div>
+      <div class="card panel"><h3>Weekly recoverable revenue</h3>
+        <p class="p-sub">Not-charged O2, 80%-buffered (Rp bn)</p>
+        <div id="chart-revenue"></div></div>
+    </div>
+    <div class="row r-2">
+      <div class="card panel"><h3>Compliance by network segment</h3>
+        <p class="p-sub">From the monthly compliance summary · target 90%</p>
+        <div id="chart-segment"></div></div>
+      <div class="card panel"><h3>Comply vs non-comply by week</h3>
+        <p class="p-sub">Admission volume, stacked</p>
+        <div id="chart-stacked"></div>
+        <div class="legend"><span><i class="dot" style="background:var(--blue)"></i>Comply</span>
+          <span><i class="dot" style="background:#e6bcb0"></i>Not comply</span></div></div>
+    </div>
+    <div class="foot">W5 (Jul 28–31) is a partial week (4 days) — lower volume/revenue is expected, not a real drop. Weekly figures derive from transaction-level data in the <em>Calculation</em> sheet. Network compliance 64.6% is the transaction-level figure; the monthly compliance summary reads 65.6% on a slightly different admission scope — reconcile the denominator before publishing.</div>
+  </div>
+
+  <!-- PAGE 2 : HOSPITAL DETAIL -->
+  <div class="page" id="p2">
+    <div class="banner"><b>Network view</b> — 38 hospitals, July. Recoverable = not-comply admissions × Rp 341.7k × 80%.</div>
+    <div class="row r-31">
+      <div class="card panel"><h3>Hospital compliance &amp; recovery detail</h3>
+        <p class="p-sub">Sorted lowest compliance first · <span class="rag" style="background:var(--warn)"></span>&lt;60% &nbsp;<span class="rag" style="background:var(--amber)"></span>60–75% &nbsp;<span class="rag" style="background:var(--good)"></span>≥75%</p>
+        <div class="tblwrap"><table id="hosp-table">
+          <thead><tr><th>Hospital</th><th>Compliance %</th><th>Comply</th><th>Not comply</th><th>Admissions</th><th>Recoverable</th></tr></thead>
+          <tbody></tbody></table></div>
+        <div class="foot">Recoverable applies the pilot-validated blended price to each unit's July not-comply admissions — a consistent estimate across all 38 hospitals until unit-specific pricing is loaded.</div></div>
+      <div class="card panel"><h3>Lowest 12 by compliance</h3>
+        <p class="p-sub">Where to focus this week · target 90%</p>
+        <div id="chart-bottom"></div></div>
+    </div>
+  </div>
+
+  <!-- PAGE 3 : CHARGE-TYPE -->
+  <div class="page" id="p3">
+    <div class="banner"><b>Network view</b> — 38 hospitals, July. The "why" behind non-compliance.</div>
+    <div class="row r-2">
+      <div class="card panel"><h3>Compliance by patient class</h3>
+        <p class="p-sub">Inpatient vs outpatient vs ED · target 90%</p>
+        <div id="chart-class"></div></div>
+      <div class="card panel"><h3>O2 charge-type mix</h3>
+        <p class="p-sub">Total quantity billed by item type (July)</p>
+        <div id="chart-mix"></div></div>
+    </div>
+    <div class="callout"><b>Where the money is:</b> O2/hour is the most-billed item (143,712 units) yet policy allows longer stays to be billed as O2/day — the costliest item, ~9× the hourly rate. Missing O2/day on a ward stay is the single biggest leak. Outpatient (57.5%) and ED (56.8%) compliance trail inpatient (65.7%), so the largest gains sit in those two settings.</div>
+  </div>
+
+  <!-- PAGE 4 : STANDARDISATION PILOT -->
+  <div class="page" id="p4">
+    <div class="banner pilot"><b>Standardisation pilot</b> — 5 hospital units, Jan–Jul 2026, monthly. Recoverable = not-charged O2 admissions × each unit's <em>own</em> price × 80% buffer. This is the validated source of the blended price used on the network pages.</div>
+    <div class="kpis">
+      <div class="card kpi at"><div class="k-lbl">Blended compliance</div><div class="k-val">73.6%</div>
+        <div class="k-sub">5 HUs · 7 months · target 90%</div></div>
+      <div class="card kpi aa"><div class="k-lbl">Recoverable (7 mo)</div><div class="k-val">Rp 4.78 bn</div>
+        <div class="k-sub">80%-buffered · gross Rp 5.97 bn</div></div>
+      <div class="card kpi ab"><div class="k-lbl">Not-charged admissions</div><div class="k-val">17,474</div>
+        <div class="k-sub">O2 delivered, no O2 charge captured</div></div>
+      <div class="card kpi ar"><div class="k-lbl">Lowest compliance</div><div class="k-val">Balikpapan</div>
+        <div class="k-sub">67.3% · biggest gap to target</div></div>
+    </div>
+    <div class="row r-2">
+      <div class="card panel"><h3>Monthly compliance by hospital</h3>
+        <p class="p-sub">Share of O2 admissions actually billed · dashed = 90% target</p>
+        <div id="chart-pilot-comp"></div>
+        <div class="legend" id="pilot-legend"></div></div>
+      <div class="card panel"><h3>Recoverable revenue by hospital (7 mo)</h3>
+        <p class="p-sub">80%-buffered value of O2 delivered but not charged</p>
+        <div id="chart-pilot-hosp"></div></div>
+    </div>
+    <div class="row r-2">
+      <div class="card panel"><h3>Recoverable revenue by month</h3>
+        <p class="p-sub">Stacked by hospital · Purwakarta drives most of the gap</p>
+        <div id="chart-pilot-month"></div></div>
+      <div class="card panel"><h3>O2 price by sales item (Rp / unit)</h3>
+        <p class="p-sub">O2/day ≈ 9× the hourly item — missing it on a ward stay is the costliest leak</p>
+        <div id="chart-pilot-price"></div>
+        <div class="legend" id="price-legend"></div></div>
+    </div>
+    <div class="warn-note"><b>⚠ Validation note:</b> The original <i>Actual</i> sheet mismatched each hospital to another hospital's O2 price (alphabetical prices pasted against archetype-ordered rows). Every figure here uses each hospital's <b>own</b> price from the O2 PRICE master — which raised, not lowered, the recoverable opportunity for these 5 units. Figures reconcile against the cleaned workbook at Rp 4.78 bn.</div>
+  </div>
+</div>
+
+<script>
+const BLENDED_NET = 273323; // Rp per not-comply admission (pilot-validated blended price × 80%)
+const DATA = {
+  weekly:[
+    {label:"W1\nJul 1–6",pct:65.5,comply:4218,notc:2220},
+    {label:"W2\nJul 7–13",pct:64.6,comply:5865,notc:3209},
+    {label:"W3\nJul 14–20",pct:65.2,comply:5781,notc:3082},
+    {label:"W4\nJul 21–27",pct:64.6,comply:5205,notc:2854},
+    {label:"W5\nJul 28–31",pct:61.6,comply:2779,notc:1731}
+  ],
+  segment:[{name:"Premium Generalist",pct:66.8},{name:"Community Generalist",pct:66.0},{name:"Premium Specialist",pct:65.4},{name:"Value Seeker",pct:63.4}],
+  byclass:[{code:"Inpatient (IPD)",pct:65.7,total:32138},{code:"Outpatient (OPD)",pct:57.5,total:2808},{code:"Emergency (ED)",pct:56.8,total:1998}],
+  mix:[{k:"O2 / hour",v:143712,c:"#2E5496"},{k:"O2 / 15 min",v:100272,c:"#4E9CB5"},{k:"O2 / day",v:79832,c:"#E1A85F"},{k:"Nebulizer mask",v:66020,c:"#8a96a8"}]
+};
+// hospital: [name, pct, comply, notc, admissions]
+DATA.hosp=[
+ ["Siloam Hospitals Mampang",47.3,114,127,241],["Siloam Hospitals Paal Dua Manado",56.3,134,104,238],
+ ["Siloam Hospitals Jember",58.2,272,195,467],["Siloam Hospitals Bogor",59.1,305,211,516],
+ ["Siloam Hospitals Asri",59.2,190,131,321],["Siloam Hospitals Bangka",59.9,359,240,599],
+ ["Siloam Hospitals TB Simatupang",60.6,379,246,625],["Siloam Hospitals Balikpapan",60.8,629,406,1035],
+ ["Siloam Hospitals Jambi",61.0,445,285,730],["Siloam Hospitals Buton",61.5,581,364,945],
+ ["Siloam Hospitals Yogyakarta",61.9,434,267,701],["Siloam Hospitals Mataram",62.2,201,122,323],
+ ["Siloam Hospitals Palangka Raya",62.6,400,239,639],["Siloam Hospitals Banjarmasin",63.0,85,50,135],
+ ["RSU Siloam Lippo Village",63.5,767,441,1208],["Siloam Hospitals Medan",63.5,874,503,1377],
+ ["Siloam Hospitals Lubuklinggau",64.2,702,392,1094],["Siloam Hospitals Cirebon",64.2,1038,578,1616],
+ ["Siloam Hospitals Surabaya",64.2,977,544,1521],["Siloam Hospitals Ambon",64.7,743,406,1149],
+ ["MRCCC Siloam Semanggi",64.9,879,475,1354],["Siloam Hospitals Kupang",65.0,1100,593,1693],
+ ["Siloam Hospitals Palembang",65.0,948,511,1459],["Siloam Hospitals Labuan Bajo",65.5,422,222,644],
+ ["Siloam Hospitals Kebon Jeruk",65.8,987,513,1500],["Siloam Hospitals Manado",65.8,386,201,587],
+ ["Siloam Hospitals Lippo Cikarang",65.9,407,211,618],["Siloam Hospitals Makassar",66.2,767,392,1159],
+ ["Siloam Hospitals Sentosa",66.2,766,391,1157],["Siloam Hospitals Bekasi Timur",66.4,324,164,488],
+ ["Siloam Hospitals Purwakarta",66.4,2609,1323,3932],["Siloam Hospitals Denpasar",66.6,817,410,1227],
+ ["Siloam Hospitals Lippo Village",66.7,1574,787,2361],["Siloam Heart Hospital",66.8,322,160,482],
+ ["Siloam Bekasi Sepanjang Jaya",67.3,701,340,1041],["RSU Syubbanul Wathon",68.1,454,213,667],
+ ["Siloam Hospitals Kelapa Dua",69.0,587,264,851],["Siloam Hospitals Agora",71.0,115,47,162]
+];
+// Pilot (5 HUs) — from the uploaded standardisation dashboard
+const PILOT={
+  order:["SHLV","MRCCC","SHKJ","SHBP","SHPW"],
+  names:{SHLV:"Lippo Village",MRCCC:"MRCCC Semanggi",SHKJ:"Kebon Jeruk",SHBP:"Balikpapan",SHPW:"Purwakarta"},
+  cols:{SHLV:"#2E5496",MRCCC:"#4E9CB5",SHKJ:"#E1A85F",SHBP:"#B5546B",SHPW:"#6C8A4E"},
+  months:["Jan","Feb","Mar","Apr","May","Jun","Jul"],
+  comp:{SHLV:[74.2,79.6,80.7,89.9,88.7,71.4,68.3],MRCCC:[78.0,78.2,84.5,73.5,81.7,69.4,68.3],SHKJ:[70.1,85.3,74.6,80.7,80.8,75.1,59.2],SHBP:[60.7,68.7,69.2,70.2,75.8,66.1,58.4],SHPW:[85.3,59.7,64.0,80.9,56.2,71.2,64.5]},
+  recover:{SHLV:[149428827,133575867,115374320,58714667,70164027,202565600,180841173],MRCCC:[69950171,100976457,76155429,84335086,84053029,115361371,115643429],SHKJ:[112349382,77962764,128653382,72330473,110274327,131321309,151478982],SHBP:[112534703,100654207,96364028,85143559,83823503,122435117,119795007],SHPW:[131193120,304226208,292643392,169960096,321482240,238038688,256240256]},
+  hosp_rec:{SHLV:910664481,MRCCC:646474972,SHKJ:784370619,SHBP:720750124,SHPW:1713784000},
+  prices:{SHLV:{anes15:101000,o2hour:101000,o2day:898900},MRCCC:{anes15:97143,o2hour:97143,o2day:863429},SHKJ:{anes15:98143,o2hour:0,o2day:847250},SHBP:{anes15:101000,o2hour:85929,o2day:761357},SHPW:{anes15:80000,o2hour:77222,o2day:681333}}
+};
+
+const NS="http://www.w3.org/2000/svg";
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function svg(w,h){return el("svg",{viewBox:`0 0 ${w} ${h}`,width:"100%",height:h,style:"overflow:visible"});}
+function txt(x,y,s,o={}){const t=el("text",{x,y,fill:o.fill||"#66738a","font-size":o.fs||11,"text-anchor":o.anchor||"middle","font-weight":o.fw||400});t.textContent=s;return t;}
+function ragC(p){return p<60?"#C0392B":p<75?"#E1A85F":"#2E7D5B";}
+const rpBn=v=>"Rp "+(v/1e9).toFixed(2)+" bn", rpM=v=>"Rp "+Math.round(v/1e6)+" m";
+
+// P1 compliance line (target 90)
+(function(){const W=520,H=240,pl=40,pr=16,pt=16,pb=42,d=DATA.weekly,s=svg(W,H),ymin=55,ymax=92;
+ const X=i=>pl+i*((W-pl-pr)/(d.length-1)),Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(H-pt-pb);
+ [55,65,75,85,90].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:g===90?"#c9ced8":"#eef1f5","stroke-dasharray":g===90?"5 4":""}));s.appendChild(txt(pl-8,Y(g)+3,g+"%",{anchor:"end"}));});
+ s.appendChild(txt(W-pr,Y(90)-5,"Target 90%",{anchor:"end",fill:"#8a93a3",fw:600}));
+ let path="";d.forEach((p,i)=>path+=(i?"L":"M")+X(i)+" "+Y(p.pct)+" ");
+ s.appendChild(el("path",{d:path,fill:"none",stroke:"#2E5496","stroke-width":2.5}));
+ d.forEach((p,i)=>{s.appendChild(el("circle",{cx:X(i),cy:Y(p.pct),r:4,fill:"#2E5496"}));
+  s.appendChild(txt(X(i),Y(p.pct)-11,p.pct+"%",{fill:"#1F3864",fw:700,fs:11}));
+  p.label.split("\n").forEach((ln,j)=>s.appendChild(txt(X(i),H-pb+16+j*12,ln,{fs:10})));});
+ document.getElementById("chart-compliance").appendChild(s);})();
+
+// P1 weekly recoverable columns
+(function(){const W=520,H=240,pl=44,pr=16,pt=16,pb=42,d=DATA.weekly,s=svg(W,H),max=1.0;
+ const Y=v=>pt+(1-v/max)*(H-pt-pb);
+ [0,.25,.5,.75,1].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#eef1f5"}));s.appendChild(txt(pl-8,Y(g)+3,g.toFixed(2),{anchor:"end"}));});
+ d.forEach((p,i)=>{const cx=pl+(i+.5)*((W-pl-pr)/d.length),rev=p.notc*BLENDED_NET/1e9,bw=(W-pl-pr)/d.length*0.55;
+  s.appendChild(el("rect",{x:cx-bw/2,y:Y(rev),width:bw,height:(H-pb)-Y(rev),rx:3,fill:i===d.length-1?"#ecc78f":"#E1A85F"}));
+  s.appendChild(txt(cx,Y(rev)-6,rev.toFixed(2),{fill:"#b9791f",fw:700,fs:10.5}));
+  p.label.split("\n").forEach((ln,j)=>s.appendChild(txt(cx,H-pb+16+j*12,ln,{fs:10})));});
+ document.getElementById("chart-revenue").appendChild(s);})();
+
+// P1 segment bars (target 90)
+(function(){const d=DATA.segment,W=520,rh=36,H=d.length*rh+16,pl=150,pr=52,s=svg(W,H),max=95,X=v=>pl+(v/max)*(W-pl-pr);
+ s.appendChild(el("line",{x1:X(90),x2:X(90),y1:6,y2:H-6,stroke:"#c9ced8","stroke-dasharray":"5 4"}));
+ s.appendChild(txt(X(90),H-1,"90%",{fill:"#8a93a3",fs:10}));
+ d.forEach((p,i)=>{const y=10+i*rh;s.appendChild(txt(pl-10,y+16,p.name,{anchor:"end",fill:"#1a2233",fw:600,fs:12}));
+  s.appendChild(el("rect",{x:pl,y:y+4,width:(W-pl-pr),height:18,rx:4,fill:"#eef1f5"}));
+  s.appendChild(el("rect",{x:pl,y:y+4,width:X(p.pct)-pl,height:18,rx:4,fill:ragC(p.pct)}));
+  s.appendChild(txt(X(p.pct)+6,y+17,p.pct+"%",{anchor:"start",fill:"#1a2233",fw:700,fs:12}));});
+ document.getElementById("chart-segment").appendChild(s);})();
+
+// P1 stacked
+(function(){const d=DATA.weekly,W=520,H=240,pl=44,pr=14,pt=14,pb=42,s=svg(W,H),max=9500;
+ const Y=v=>pt+(1-v/max)*(H-pt-pb),bw=(W-pl-pr)/d.length*0.5;
+ [0,3000,6000,9000].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#eef1f5"}));s.appendChild(txt(pl-8,Y(g)+3,(g/1000)+"k",{anchor:"end"}));});
+ d.forEach((p,i)=>{const cx=pl+(i+.5)*((W-pl-pr)/d.length),tot=p.comply+p.notc,hC=(H-pb)-Y(p.comply),hN=(H-pb)-Y(p.notc);
+  s.appendChild(el("rect",{x:cx-bw/2,y:Y(tot),width:bw,height:hN,fill:"#e6bcb0",rx:2}));
+  s.appendChild(el("rect",{x:cx-bw/2,y:Y(tot)+hN,width:bw,height:hC,fill:"#2E5496",rx:2}));
+  p.label.split("\n").forEach((ln,j)=>s.appendChild(txt(cx,H-pb+16+j*12,ln,{fs:10})));});
+ document.getElementById("chart-stacked").appendChild(s);})();
+
+// P2 table
+(function(){const tb=document.querySelector("#hosp-table tbody");
+ DATA.hosp.forEach(r=>{const[name,pct,c,n,tot]=r,rev=n*BLENDED_NET,rc=ragC(pct),tr=document.createElement("tr");
+  tr.innerHTML=`<td><span class="rag" style="background:${rc}"></span>${name}</td>
+   <td class="bar-cell"><span class="bar-bg" style="width:${pct*0.9}px;background:${rc}"></span><span class="bar-txt" style="color:${rc}">${pct}%</span></td>
+   <td>${c.toLocaleString()}</td><td>${n.toLocaleString()}</td><td>${tot.toLocaleString()}</td><td>${rpM(rev)}</td>`;
+  tb.appendChild(tr);});})();
+
+// P2 bottom 12
+(function(){const d=DATA.hosp.slice(0,12),W=460,rh=27,H=d.length*rh+10,pl=180,pr=44,s=svg(W,H),max=95,X=v=>pl+(v/max)*(W-pl-pr);
+ s.appendChild(el("line",{x1:X(90),x2:X(90),y1:4,y2:H-6,stroke:"#c9ced8","stroke-dasharray":"5 4"}));
+ d.forEach((p,i)=>{const y=6+i*rh,pct=p[1];s.appendChild(txt(pl-8,y+15,p[0].replace("Siloam Hospitals ","").replace("Siloam ",""),{anchor:"end",fill:"#1a2233",fw:500,fs:11}));
+  s.appendChild(el("rect",{x:pl,y:y+4,width:(W-pl-pr),height:15,rx:3,fill:"#eef1f5"}));
+  s.appendChild(el("rect",{x:pl,y:y+4,width:X(pct)-pl,height:15,rx:3,fill:ragC(pct)}));
+  s.appendChild(txt(X(pct)+5,y+15,pct+"%",{anchor:"start",fill:"#1a2233",fw:700,fs:11}));});
+ document.getElementById("chart-bottom").appendChild(s);})();
+
+// P3 class bars (target 90)
+(function(){const d=DATA.byclass,W=520,rh=54,H=d.length*rh+14,pl=150,pr=70,s=svg(W,H),max=95,X=v=>pl+(v/max)*(W-pl-pr);
+ s.appendChild(el("line",{x1:X(90),x2:X(90),y1:6,y2:H-8,stroke:"#c9ced8","stroke-dasharray":"5 4"}));
+ s.appendChild(txt(X(90),H-1,"90% target",{fill:"#8a93a3",fs:10}));
+ d.forEach((p,i)=>{const y=12+i*rh;s.appendChild(txt(pl-10,y+18,p.code,{anchor:"end",fill:"#1a2233",fw:600,fs:12.5}));
+  s.appendChild(txt(pl-10,y+32,p.total.toLocaleString()+" adm",{anchor:"end",fs:10.5}));
+  s.appendChild(el("rect",{x:pl,y:y+6,width:(W-pl-pr),height:22,rx:4,fill:"#eef1f5"}));
+  s.appendChild(el("rect",{x:pl,y:y+6,width:X(p.pct)-pl,height:22,rx:4,fill:ragC(p.pct)}));
+  s.appendChild(txt(X(p.pct)+7,y+22,p.pct+"%",{anchor:"start",fill:"#1a2233",fw:700,fs:13}));});
+ document.getElementById("chart-class").appendChild(s);})();
+
+// P3 donut
+(function(){const d=DATA.mix,W=520,H=230,cx=140,cy=115,r=82,ir=48,s=svg(W,H),tot=d.reduce((a,b)=>a+b.v,0);let ang=-Math.PI/2;
+ d.forEach(p=>{const a2=ang+p.v/tot*2*Math.PI,x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2),
+  xi1=cx+ir*Math.cos(a2),yi1=cy+ir*Math.sin(a2),xi2=cx+ir*Math.cos(ang),yi2=cy+ir*Math.sin(ang),large=(a2-ang)>Math.PI?1:0;
+  s.appendChild(el("path",{d:`M${x1} ${y1} A${r} ${r} 0 ${large} 1 ${x2} ${y2} L${xi1} ${yi1} A${ir} ${ir} 0 ${large} 0 ${xi2} ${yi2} Z`,fill:p.c}));ang=a2;});
+ s.appendChild(txt(cx,cy-4,(tot/1000).toFixed(0)+"k",{fill:"#1a2233",fw:700,fs:20}));s.appendChild(txt(cx,cy+13,"O2 units",{fs:10}));
+ let ly=40;d.forEach(p=>{s.appendChild(el("rect",{x:290,y:ly-10,width:11,height:11,rx:2,fill:p.c}));
+  s.appendChild(txt(308,ly,p.k,{anchor:"start",fill:"#1a2233",fw:600,fs:12}));
+  s.appendChild(txt(512,ly,p.v.toLocaleString()+"  ("+(p.v/tot*100).toFixed(0)+"%)",{anchor:"end",fs:11.5}));ly+=34;});
+ document.getElementById("chart-mix").appendChild(s);})();
+
+// P4 pilot: monthly compliance multi-line (target 90)
+(function(){const W=560,H=300,pl=38,pr=14,pt=16,pb=30,m=PILOT.months,s=svg(W,H),ymin=50,ymax=92;
+ const X=i=>pl+i*((W-pl-pr)/(m.length-1)),Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(H-pt-pb);
+ [50,60,70,80,90].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:g===90?"#c9ced8":"#eef1f5","stroke-dasharray":g===90?"5 4":""}));s.appendChild(txt(pl-6,Y(g)+3,g+"%",{anchor:"end",fs:10}));});
+ m.forEach((mo,i)=>s.appendChild(txt(X(i),H-pb+15,mo,{fs:10})));
+ PILOT.order.forEach(c=>{let path="";PILOT.comp[c].forEach((v,i)=>path+=(i?"L":"M")+X(i)+" "+Y(v)+" ");
+  s.appendChild(el("path",{d:path,fill:"none",stroke:PILOT.cols[c],"stroke-width":2}));
+  PILOT.comp[c].forEach((v,i)=>s.appendChild(el("circle",{cx:X(i),cy:Y(v),r:2.4,fill:PILOT.cols[c]})));});
+ document.getElementById("chart-pilot-comp").appendChild(s);
+ const lg=document.getElementById("pilot-legend");
+ PILOT.order.forEach(c=>{const sp=document.createElement("span");sp.innerHTML=`<i class="dot" style="background:${PILOT.cols[c]}"></i>${PILOT.names[c]}`;lg.appendChild(sp);});})();
+
+// P4 pilot: recoverable by hospital (horizontal bars)
+(function(){const o=PILOT.order,W=560,rh=44,H=o.length*rh+16,pl=120,pr=80,s=svg(W,H),max=1.8e9,X=v=>pl+(v/max)*(W-pl-pr);
+ [0,.5e9,1e9,1.5e9].forEach(g=>{s.appendChild(el("line",{x1:X(g),x2:X(g),y1:6,y2:H-16,stroke:"#eef1f5"}));s.appendChild(txt(X(g),H-4,(g/1e9).toFixed(1)+"bn",{fs:10}));});
+ o.forEach((c,i)=>{const y=10+i*rh,v=PILOT.hosp_rec[c];s.appendChild(txt(pl-8,y+18,PILOT.names[c],{anchor:"end",fill:"#1a2233",fw:600,fs:12}));
+  s.appendChild(el("rect",{x:pl,y:y+6,width:X(v)-pl,height:22,rx:4,fill:PILOT.cols[c]}));
+  s.appendChild(txt(X(v)+6,y+21,rpM(v),{anchor:"start",fill:"#1a2233",fw:700,fs:11.5}));});
+ document.getElementById("chart-pilot-hosp").appendChild(s);})();
+
+// P4 pilot: recoverable by month, stacked by hospital
+(function(){const m=PILOT.months,o=PILOT.order,W=560,H=290,pl=44,pr=12,pt=14,pb=30,s=svg(W,H);
+ const monthTot=m.map((_,i)=>o.reduce((a,c)=>a+PILOT.recover[c][i],0)),max=9e8;
+ const Y=v=>pt+(1-v/max)*(H-pt-pb),bw=(W-pl-pr)/m.length*0.6;
+ [0,3e8,6e8,9e8].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#eef1f5"}));s.appendChild(txt(pl-6,Y(g)+3,(g/1e6)+"m",{anchor:"end",fs:9.5}));});
+ m.forEach((mo,i)=>{const cx=pl+(i+.5)*((W-pl-pr)/m.length);let acc=0;
+  o.forEach(c=>{const v=PILOT.recover[c][i],h=(H-pb)-Y(v);s.appendChild(el("rect",{x:cx-bw/2,y:Y(acc+v),width:bw,height:h,fill:PILOT.cols[c]}));acc+=v;});
+  s.appendChild(txt(cx,H-pb+15,mo,{fs:10}));});
+ document.getElementById("chart-pilot-month").appendChild(s);})();
+
+// P4 pilot: price by sales item (grouped bars)
+(function(){const o=PILOT.order,items=[["o2day","O2 / day","#E1A85F"],["anes15","Anaes 15 min","#2E5496"],["o2hour","O2 / hour","#4E9CB5"]];
+ const W=560,H=290,pl=44,pr=12,pt=14,pb=44,s=svg(W,H),max=950000,Y=v=>pt+(1-v/max)*(H-pt-pb);
+ [0,250000,500000,750000].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#eef1f5"}));s.appendChild(txt(pl-6,Y(g)+3,(g/1000)+"k",{anchor:"end",fs:9.5}));});
+ const gw=(W-pl-pr)/o.length, bw=gw/(items.length+0.6);
+ o.forEach((c,gi)=>{const gx=pl+gi*gw+gw*0.12;
+  items.forEach((it,bi)=>{const v=PILOT.prices[c][it[0]],x=gx+bi*bw;
+   s.appendChild(el("rect",{x:x,y:Y(v),width:bw*0.86,height:(H-pb)-Y(v),rx:2,fill:it[2]}));});
+  s.appendChild(txt(gx+gw*0.38,H-pb+15,PILOT.names[c].split(" ")[0],{fs:10}));});
+ document.getElementById("chart-pilot-price").appendChild(s);
+ const lg=document.getElementById("price-legend");
+ items.forEach(it=>{const sp=document.createElement("span");sp.innerHTML=`<i class="dot" style="background:${it[2]}"></i>${it[1]}`;lg.appendChild(sp);});})();
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");document.getElementById(t.dataset.p).classList.add("active");}));
+</script>
+</body>
+</html>
