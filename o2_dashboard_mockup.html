@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O2 Charge Compliance &amp; Revenue Recovery — Dashboard Design</title>
+<style>
+  :root{
+    --bg:#eef2f4; --panel:#ffffff; --ink:#0f2733; --muted:#5b7382;
+    --line:#dbe4e8; --teal:#0e8f80; --teal-d:#0a6f63; --teal-dd:#0b4a44;
+    --blue:#1f6fd6; --amber:#e8890c; --red:#d8412f; --green-ok:#12946a;
+    --shadow:0 1px 2px rgba(16,42,55,.06),0 3px 8px rgba(16,42,55,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4}
+  .wrap{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+  /* header */
+  .hdr{background:linear-gradient(100deg,var(--teal-dd),var(--teal-d));color:#fff;border-radius:12px;
+    padding:14px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+  .hdr h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+  .hdr .sub{font-size:12px;opacity:.82;margin-top:3px}
+  .hdr .brand{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.7}
+  .mock-note{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 2px}
+  /* filter bar */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+  .slicer{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;
+    font-size:12px;color:var(--ink);display:flex;align-items:center;gap:8px;box-shadow:var(--shadow)}
+  .slicer .lbl{color:var(--muted);font-size:11px}
+  .slicer .val{font-weight:600}
+  .slicer .caret{color:var(--muted);font-size:9px;margin-left:2px}
+  /* tabs */
+  .tabs{display:flex;gap:4px;margin:14px 0 0;border-bottom:2px solid var(--line)}
+  .tab{padding:9px 16px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;
+    border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tab.active{color:var(--teal-d);border-bottom-color:var(--teal)}
+  .page{display:none;padding-top:14px}
+  .page.active{display:block}
+  /* grid + cards */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .kpi{padding:14px 16px}
+  .kpi .k-lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .kpi .k-val{font-size:27px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+  .kpi .k-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .delta{font-weight:700;font-size:12px}
+  .up{color:var(--green-ok)} .down{color:var(--red)}
+  .accent-t{border-top:3px solid var(--teal)} .accent-b{border-top:3px solid var(--blue)}
+  .accent-a{border-top:3px solid var(--amber)} .accent-r{border-top:3px solid var(--red)}
+  .row{display:grid;gap:12px;margin-top:12px}
+  .r-2{grid-template-columns:1fr 1fr}
+  .r-31{grid-template-columns:2fr 1fr}
+  .panel{padding:14px 16px}
+  .panel h3{margin:0 0 2px;font-size:14px}
+  .panel .p-sub{font-size:11.5px;color:var(--muted);margin:0 0 10px}
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:600;position:sticky;top:0;background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  .tblwrap{max-height:520px;overflow:auto}
+  .bar-cell{position:relative;min-width:120px}
+  .bar-bg{position:absolute;left:9px;top:50%;transform:translateY(-50%);height:16px;border-radius:3px;opacity:.16}
+  .bar-txt{position:relative;font-weight:600}
+  .rag{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .foot{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .callout{background:#f3f9f8;border:1px solid #cfe6e2;border-left:4px solid var(--teal);border-radius:8px;
+    padding:11px 14px;font-size:12.5px;color:#1c4a44;margin-top:12px}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.r-2,.r-31{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>O2 Charge Compliance &amp; Revenue Recovery</h1>
+      <div class="sub">Network dashboard · July 2026 · weekly view</div>
+    </div>
+    <div class="brand">Siloam Hospitals</div>
+  </div>
+  <div class="mock-note">Design mockup built from your July workbook — this is the target layout to rebuild in Power BI. All numbers below are your real July figures.</div>
+
+  <div class="filters">
+    <div class="slicer"><span class="lbl">Week</span><span class="val">All (Jul W1–W5)</span><span class="caret">▼</span></div>
+    <div class="slicer"><span class="lbl">Network segment</span><span class="val">All</span><span class="caret">▼</span></div>
+    <div class="slicer"><span class="lbl">Hospital</span><span class="val">All (38)</span><span class="caret">▼</span></div>
+    <div class="slicer"><span class="lbl">Class</span><span class="val">All</span><span class="caret">▼</span></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-p="p1">Weekly Executive Summary</div>
+    <div class="tab" data-p="p2">Hospital Detail</div>
+    <div class="tab" data-p="p3">Charge-Type Analysis</div>
+  </div>
+
+  <!-- PAGE 1 -->
+  <div class="page active" id="p1">
+    <div class="kpis">
+      <div class="card kpi accent-t">
+        <div class="k-lbl">Compliance rate</div>
+        <div class="k-val">64.6%</div>
+        <div class="k-sub"><span class="delta down">▼ 3.0 pts</span> vs prior week · target 70%</div>
+      </div>
+      <div class="card kpi accent-b">
+        <div class="k-lbl">Total admissions</div>
+        <div class="k-val">36,944</div>
+        <div class="k-sub">O2-charged admissions in July</div>
+      </div>
+      <div class="card kpi accent-a">
+        <div class="k-lbl">Revenue recovered</div>
+        <div class="k-val">Rp 7.01 bn</div>
+        <div class="k-sub">O2/hour re-billed as O2/day uplift</div>
+      </div>
+      <div class="card kpi accent-r">
+        <div class="k-lbl">Non-comply admissions</div>
+        <div class="k-val">13,096</div>
+        <div class="k-sub">35.4% of total — recovery opportunity</div>
+      </div>
+    </div>
+
+    <div class="row r-2">
+      <div class="card panel">
+        <h3>Weekly compliance rate</h3>
+        <p class="p-sub">% of admissions with correct O2 charge · red line = 70% target</p>
+        <div id="chart-compliance"></div>
+      </div>
+      <div class="card panel">
+        <h3>Weekly revenue recovered</h3>
+        <p class="p-sub">O2/hour charges corrected to O2/day (Rp bn)</p>
+        <div id="chart-revenue"></div>
+      </div>
+    </div>
+
+    <div class="row r-2">
+      <div class="card panel">
+        <h3>Compliance by network segment</h3>
+        <p class="p-sub">From the monthly compliance summary · target 70%</p>
+        <div id="chart-segment"></div>
+      </div>
+      <div class="card panel">
+        <h3>Comply vs non-comply by week</h3>
+        <p class="p-sub">Admission volume, stacked</p>
+        <div id="chart-stacked"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--teal)"></i>Comply</span>
+          <span><i class="dot" style="background:#e7b7b0"></i>Not comply</span>
+        </div>
+      </div>
+    </div>
+    <div class="foot">W5 (Jul 28–31) is a partial week — 4 days only — so its volume and revenue read lower; that's expected, not a real drop. Weekly figures are derived from transaction-level data in the <em>Calculation</em> sheet.</div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="page" id="p2">
+    <div class="row r-31">
+      <div class="card panel">
+        <h3>Hospital compliance &amp; recovery detail</h3>
+        <p class="p-sub">Sorted lowest compliance first · <span class="rag" style="background:var(--red)"></span>&lt;60% &nbsp;<span class="rag" style="background:var(--amber)"></span>60–67% &nbsp;<span class="rag" style="background:var(--green-ok)"></span>≥67%</p>
+        <div class="tblwrap">
+          <table id="hosp-table">
+            <thead><tr><th>Hospital</th><th>Compliance %</th><th>Comply</th><th>Not comply</th><th>Admissions</th><th>Revenue recovered</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="foot">Some units show Rp 0 recovered where the O2/hour→O2/day uplift wasn't recorded in July — treat those as data-completeness follow-ups, not zero opportunity.</div>
+      </div>
+      <div class="card panel">
+        <h3>Lowest 12 by compliance</h3>
+        <p class="p-sub">Where to focus this week</p>
+        <div id="chart-bottom"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div class="page" id="p3">
+    <div class="row r-2">
+      <div class="card panel">
+        <h3>Compliance by patient class</h3>
+        <p class="p-sub">Inpatient vs outpatient vs ED</p>
+        <div id="chart-class"></div>
+      </div>
+      <div class="card panel">
+        <h3>O2 charge-type mix</h3>
+        <p class="p-sub">Total quantity billed by item type (July)</p>
+        <div id="chart-mix"></div>
+        <div class="legend" id="mix-legend"></div>
+      </div>
+    </div>
+    <div class="callout">
+      <b>Where the money is:</b> O2/hour is the most-billed item (143,712 units) yet policy allows longer stays to be billed as O2/day, which bundles to a higher correct charge. Correcting hourly charges to daily is what produced the <b>Rp 7.01 bn</b> recovered in July. Outpatient (57.5%) and ED (56.8%) compliance trail inpatient (65.7%) — the biggest gains are in those two settings.
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  weekly:[
+    {label:"W1\nJul 1–6",pct:65.5,rev:1.21,comply:4218,notc:2220},
+    {label:"W2\nJul 7–13",pct:64.6,rev:1.73,comply:5865,notc:3209},
+    {label:"W3\nJul 14–20",pct:65.2,rev:1.80,comply:5781,notc:3082},
+    {label:"W4\nJul 21–27",pct:64.6,rev:1.49,comply:5205,notc:2854},
+    {label:"W5\nJul 28–31",pct:61.6,rev:0.78,comply:2779,notc:1731}
+  ],
+  segment:[
+    {name:"Premium Generalist",pct:66.8},
+    {name:"Community Generalist",pct:66.0},
+    {name:"Premium Specialist",pct:65.4},
+    {name:"Value Seeker",pct:63.4}
+  ],
+  hosp:[], // filled below
+  byclass:[{code:"Inpatient (IPD)",pct:65.7,total:32138},{code:"Outpatient (OPD)",pct:57.5,total:2808},{code:"Emergency (ED)",pct:56.8,total:1998}],
+  mix:[{k:"O2 / hour",v:143712,c:"#0e8f80"},{k:"O2 / 15 min",v:100272,c:"#1f6fd6"},{k:"O2 / day",v:79832,c:"#e8890c"},{k:"Nebulizer mask",v:66020,c:"#7a8b93"}]
+};
+DATA.hosp = [
+ ["Siloam Hospitals Mampang",47.3,114,127,241,0],
+ ["Siloam Hospitals Paal Dua Manado",56.3,134,104,238,0],
+ ["Siloam Hospitals Jember",58.2,272,195,467,123.7],
+ ["Siloam Hospitals Bogor",59.1,305,211,516,136.3],
+ ["Siloam Hospitals Asri",59.2,190,131,321,111.9],
+ ["Siloam Hospitals Bangka",59.9,359,240,599,0],
+ ["Siloam Hospitals TB Simatupang",60.6,379,246,625,262.0],
+ ["Siloam Hospitals Balikpapan",60.8,629,406,1035,354.2],
+ ["Siloam Hospitals Jambi",61.0,445,285,730,152.7],
+ ["Siloam Hospitals Buton",61.5,581,364,945,159.6],
+ ["Siloam Hospitals Yogyakarta",61.9,434,267,701,127.2],
+ ["Siloam Hospitals Mataram",62.2,201,122,323,87.9],
+ ["Siloam Hospitals Palangka Raya",62.6,400,239,639,0],
+ ["Siloam Hospitals Banjarmasin",63.0,85,50,135,5.2],
+ ["RSU Siloam Lippo Village",63.5,767,441,1208,0],
+ ["Siloam Hospitals Medan",63.5,874,503,1377,0],
+ ["Siloam Hospitals Lubuklinggau",64.2,702,392,1094,0],
+ ["Siloam Hospitals Cirebon",64.2,1038,578,1616,0],
+ ["Siloam Hospitals Surabaya",64.2,977,544,1521,431.9],
+ ["Siloam Hospitals Ambon",64.7,743,406,1149,358.8],
+ ["MRCCC Siloam Semanggi",64.9,879,475,1354,494.3],
+ ["Siloam Hospitals Kupang",65.0,1100,593,1693,409.5],
+ ["Siloam Hospitals Palembang",65.0,948,511,1459,0],
+ ["Siloam Hospitals Labuan Bajo",65.5,422,222,644,129.5],
+ ["Siloam Hospitals Kebon Jeruk",65.8,987,513,1500,683.0],
+ ["Siloam Hospitals Manado",65.8,386,201,587,150.7],
+ ["Siloam Hospitals Lippo Cikarang",65.9,407,211,618,143.1],
+ ["Siloam Hospitals Makassar",66.2,767,392,1159,304.3],
+ ["Siloam Hospitals Sentosa",66.2,766,391,1157,0],
+ ["Siloam Hospitals Bekasi Timur",66.4,324,164,488,132.7],
+ ["Siloam Hospitals Purwakarta",66.4,2609,1323,3932,344.9],
+ ["Siloam Hospitals Denpasar",66.6,817,410,1227,485.3],
+ ["Siloam Hospitals Lippo Village",66.7,1574,787,2361,928.9],
+ ["Siloam Heart Hospital",66.8,322,160,482,0],
+ ["Siloam Bekasi Sepanjang Jaya",67.3,701,340,1041,268.7],
+ ["RSU Syubbanul Wathon",68.1,454,213,667,11.2],
+ ["Siloam Hospitals Kelapa Dua",69.0,587,264,851,208.7],
+ ["Siloam Hospitals Agora",71.0,115,47,162,0]
+];
+
+const NS="http://www.w3.org/2000/svg";
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function svg(w,h){const s=el("svg",{viewBox:`0 0 ${w} ${h}`,width:"100%",height:h,style:"overflow:visible"});return s;}
+function txt(x,y,s,o={}){const t=el("text",{x,y,fill:o.fill||"#5b7382","font-size":o.fs||11,"text-anchor":o.anchor||"middle","font-weight":o.fw||400});t.textContent=s;return t;}
+
+function ragColor(p){return p<60?"#d8412f":p<67?"#e8890c":"#12946a";}
+
+// Line: compliance
+(function(){
+  const W=520,H=230,pl=40,pr=16,pt=18,pb=42,d=DATA.weekly;
+  const s=svg(W,H);const ymin=55,ymax=72;
+  const X=i=>pl+i*((W-pl-pr)/(d.length-1));
+  const Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(H-pt-pb);
+  [55,60,65,70].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#edf1f3"}));s.appendChild(txt(pl-8,Y(g)+3,g+"%",{anchor:"end"}));});
+  // target
+  s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(70),y2:Y(70),stroke:"#d8412f","stroke-width":1.5,"stroke-dasharray":"5 4"}));
+  s.appendChild(txt(W-pr,Y(70)-5,"Target 70%",{anchor:"end",fill:"#d8412f",fw:600}));
+  let path="";d.forEach((p,i)=>path+=(i?"L":"M")+X(i)+" "+Y(p.pct)+" ");
+  s.appendChild(el("path",{d:path,fill:"none",stroke:"#0e8f80","stroke-width":2.5}));
+  d.forEach((p,i)=>{s.appendChild(el("circle",{cx:X(i),cy:Y(p.pct),r:4,fill:"#0e8f80"}));
+    s.appendChild(txt(X(i),Y(p.pct)-11,p.pct+"%",{fill:"#0a6f63",fw:700,fs:11}));
+    p.label.split("\n").forEach((ln,j)=>s.appendChild(txt(X(i),H-pb+16+j*12,ln,{fs:10})));});
+  document.getElementById("chart-compliance").appendChild(s);
+})();
+
+// Column: revenue
+(function(){
+  const W=520,H=230,pl=42,pr=16,pt=18,pb=42,d=DATA.weekly;const s=svg(W,H);
+  const max=2,bw=(W-pl-pr)/d.length*0.55;
+  const Y=v=>pt+(1-v/max)*(H-pt-pb);
+  [0,0.5,1,1.5,2].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#edf1f3"}));s.appendChild(txt(pl-8,Y(g)+3,g.toFixed(1),{anchor:"end"}));});
+  d.forEach((p,i)=>{const cx=pl+(i+.5)*((W-pl-pr)/d.length);
+    s.appendChild(el("rect",{x:cx-bw/2,y:Y(p.rev),width:bw,height:(H-pb)-Y(p.rev),rx:3,fill:i===d.length-1?"#f0b877":"#e8890c"}));
+    s.appendChild(txt(cx,Y(p.rev)-6,"Rp "+p.rev.toFixed(2),{fill:"#b56b06",fw:700,fs:10.5}));
+    p.label.split("\n").forEach((ln,j)=>s.appendChild(txt(cx,H-pb+16+j*12,ln,{fs:10})));});
+  document.getElementById("chart-revenue").appendChild(s);
+})();
+
+// Horizontal bars: segment
+(function(){
+  const d=DATA.segment,W=520,rh=34,H=d.length*rh+18,pl=150,pr=48,s=svg(W,H);
+  const max=75,X=v=>pl+(v/max)*(W-pl-pr);
+  s.appendChild(el("line",{x1:X(70),x2:X(70),y1:6,y2:H-6,stroke:"#d8412f","stroke-dasharray":"5 4"}));
+  d.forEach((p,i)=>{const y=12+i*rh;
+    s.appendChild(txt(pl-10,y+15,p.name,{anchor:"end",fill:"#0f2733",fw:600,fs:12}));
+    s.appendChild(el("rect",{x:pl,y:y+4,width:(W-pl-pr),height:18,rx:4,fill:"#eef2f4"}));
+    s.appendChild(el("rect",{x:pl,y:y+4,width:X(p.pct)-pl,height:18,rx:4,fill:ragColor(p.pct)}));
+    s.appendChild(txt(X(p.pct)+6,y+17,p.pct+"%",{anchor:"start",fill:"#0f2733",fw:700,fs:12}));});
+  document.getElementById("chart-segment").appendChild(s);
+})();
+
+// Stacked columns: comply/not by week
+(function(){
+  const d=DATA.weekly,W=520,H=230,pl=44,pr=14,pt=14,pb=42,s=svg(W,H);
+  const max=9500,bw=(W-pl-pr)/d.length*0.5;
+  const Y=v=>pt+(1-v/max)*(H-pt-pb);
+  [0,3000,6000,9000].forEach(g=>{s.appendChild(el("line",{x1:pl,x2:W-pr,y1:Y(g),y2:Y(g),stroke:"#edf1f3"}));s.appendChild(txt(pl-8,Y(g)+3,(g/1000)+"k",{anchor:"end"}));});
+  d.forEach((p,i)=>{const cx=pl+(i+.5)*((W-pl-pr)/d.length),tot=p.comply+p.notc;
+    s.appendChild(el("rect",{x:cx-bw/2,y:Y(tot),width:bw,height:Y(p.notc*0+0)-Y(p.notc)>0?(H-pb)-Y(tot):0,rx:0,fill:"transparent"}));
+    const hC=(H-pb)-Y(p.comply), hN=(H-pb)-Y(p.notc);
+    s.appendChild(el("rect",{x:cx-bw/2,y:Y(tot),width:bw,height:hN,fill:"#e7b7b0",rx:2}));
+    s.appendChild(el("rect",{x:cx-bw/2,y:Y(tot)+hN,width:bw,height:hC,fill:"#0e8f80",rx:2}));
+    p.label.split("\n").forEach((ln,j)=>s.appendChild(txt(cx,H-pb+16+j*12,ln,{fs:10})));});
+  document.getElementById("chart-stacked").appendChild(s);
+})();
+
+// Hospital table
+(function(){
+  const tb=document.querySelector("#hosp-table tbody");
+  DATA.hosp.forEach(r=>{const[name,pct,c,n,tot,rev]=r;const tr=document.createElement("tr");
+    const rc=ragColor(pct);
+    tr.innerHTML=`<td><span class="rag" style="background:${rc}"></span>${name}</td>
+      <td class="bar-cell"><span class="bar-bg" style="width:${pct*1.05}px;background:${rc}"></span><span class="bar-txt" style="color:${rc}">${pct}%</span></td>
+      <td>${c.toLocaleString()}</td><td>${n.toLocaleString()}</td><td>${tot.toLocaleString()}</td>
+      <td>${rev? "Rp "+rev.toFixed(1)+" m":"—"}</td>`;
+    tb.appendChild(tr);});
+})();
+
+// Bottom 12 bars
+(function(){
+  const d=DATA.hosp.slice(0,12),W=460,rh=26,H=d.length*rh+10,pl=185,pr=44,s=svg(W,H);
+  const max=75,X=v=>pl+(v/max)*(W-pl-pr);
+  s.appendChild(el("line",{x1:X(70),x2:X(70),y1:4,y2:H-6,stroke:"#d8412f","stroke-dasharray":"5 4"}));
+  d.forEach((p,i)=>{const y=6+i*rh,pct=p[1];
+    s.appendChild(txt(pl-8,y+15,p[0].replace("Siloam Hospitals ","").replace("Siloam ",""),{anchor:"end",fill:"#0f2733",fw:500,fs:11}));
+    s.appendChild(el("rect",{x:pl,y:y+4,width:(W-pl-pr),height:15,rx:3,fill:"#eef2f4"}));
+    s.appendChild(el("rect",{x:pl,y:y+4,width:X(pct)-pl,height:15,rx:3,fill:ragColor(pct)}));
+    s.appendChild(txt(X(pct)+5,y+15,pct+"%",{anchor:"start",fill:"#0f2733",fw:700,fs:11}));});
+  document.getElementById("chart-bottom").appendChild(s);
+})();
+
+// Class bars
+(function(){
+  const d=DATA.byclass,W=520,rh=52,H=d.length*rh+14,pl=150,pr=70,s=svg(W,H);
+  const max=75,X=v=>pl+(v/max)*(W-pl-pr);
+  s.appendChild(el("line",{x1:X(70),x2:X(70),y1:6,y2:H-8,stroke:"#d8412f","stroke-dasharray":"5 4"}));
+  s.appendChild(txt(X(70),H-1,"70% target",{fill:"#d8412f",fs:10}));
+  d.forEach((p,i)=>{const y=12+i*rh;
+    s.appendChild(txt(pl-10,y+18,p.code,{anchor:"end",fill:"#0f2733",fw:600,fs:12.5}));
+    s.appendChild(txt(pl-10,y+32,p.total.toLocaleString()+" adm",{anchor:"end",fs:10.5}));
+    s.appendChild(el("rect",{x:pl,y:y+6,width:(W-pl-pr),height:22,rx:4,fill:"#eef2f4"}));
+    s.appendChild(el("rect",{x:pl,y:y+6,width:X(p.pct)-pl,height:22,rx:4,fill:ragColor(p.pct)}));
+    s.appendChild(txt(X(p.pct)+7,y+22,p.pct+"%",{anchor:"start",fill:"#0f2733",fw:700,fs:13}));});
+  document.getElementById("chart-class").appendChild(s);
+})();
+
+// Donut mix
+(function(){
+  const d=DATA.mix,W=520,H=230,cx=150,cy=115,r=82,ir=48,s=svg(W,H);
+  const tot=d.reduce((a,b)=>a+b.v,0);let ang=-Math.PI/2;
+  d.forEach(p=>{const a2=ang+p.v/tot*2*Math.PI;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    const xi1=cx+ir*Math.cos(a2),yi1=cy+ir*Math.sin(a2),xi2=cx+ir*Math.cos(ang),yi2=cy+ir*Math.sin(ang);
+    const large=(a2-ang)>Math.PI?1:0;
+    s.appendChild(el("path",{d:`M${x1} ${y1} A${r} ${r} 0 ${large} 1 ${x2} ${y2} L${xi1} ${yi1} A${ir} ${ir} 0 ${large} 0 ${xi2} ${yi2} Z`,fill:p.c}));
+    ang=a2;});
+  s.appendChild(txt(cx,cy-4,(tot/1000).toFixed(0)+"k",{fill:"#0f2733",fw:700,fs:20}));
+  s.appendChild(txt(cx,cy+13,"O2 units",{fs:10}));
+  // legend rows
+  let ly=44;d.forEach(p=>{s.appendChild(el("rect",{x:300,y:ly-10,width:11,height:11,rx:2,fill:p.c}));
+    s.appendChild(txt(318,ly,p.k,{anchor:"start",fill:"#0f2733",fw:600,fs:12}));
+    s.appendChild(txt(508,ly,p.v.toLocaleString()+"  ("+(p.v/tot*100).toFixed(0)+"%)",{anchor:"end",fs:11.5}));ly+=34;});
+  document.getElementById("chart-mix").appendChild(s);
+})();
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");document.getElementById(t.dataset.p).classList.add("active");
+}));
+</script>
+</body>
+</html>
